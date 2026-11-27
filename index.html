@@ -24,12 +24,12 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);fon
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .drink{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .drink.best{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
-.row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 label{display:block;font-size:.8rem;color:var(--mute);margin-bottom:3px}
 input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 input.bad{border-color:var(--warn)}
 .top{display:flex;gap:8px;align-items:end}
-.top>div:first-child{flex:1}
+.top>div:first-child{flex:1;min-width:0}
 .x{padding:10px 12px}
 .res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .res div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
@@ -48,9 +48,22 @@ table{border-collapse:collapse;width:100%;font-size:.85rem;text-align:center}
 th,td{padding:6px 8px;border:1px solid var(--line);white-space:nowrap}
 th{background:var(--bg);font-weight:600}
 .note{color:var(--mute);font-size:.82rem}
+.weekly-choice{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-height:44px;font-size:.9rem;color:var(--ink)}
+.weekly-choice input{width:1.1rem;height:1.1rem;flex:none;accent-color:var(--acc)}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:list-item;align-content:center}
+summary:focus-visible,.scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{max-width:100%}
+.current-cell{display:block;font-size:.7rem}
+.rank span{min-width:0;overflow-wrap:anywhere}
+@media (max-width:559px){
+ .res{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .res div:last-child:nth-child(3){grid-column:1/-1;padding:4px}
+ .res div:last-child:nth-child(3) b{display:inline;font-size:inherit;margin-right:5px}
+}
 .err{color:var(--warn);font-size:.8rem;min-height:1em}
 #ops{position:fixed;left:0;right:0;bottom:0;display:none;gap:6px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);z-index:9}
 #ops.on{display:flex}
+main{padding-bottom:76px}
 #ops button{flex:1;max-width:64px;font-size:1.25rem;padding:10px 0}
 #beer{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;background:linear-gradient(180deg,var(--b1) 0%,var(--b2) 55%,var(--b3) 100%)}
 #fizz{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;-webkit-transform:translateZ(0);transform:translateZ(0)}
@@ -60,7 +73,7 @@ main{position:relative;z-index:1;padding-top:72px}
 button{background:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 button.primary{background:#3b1d00;color:#ffe9b8;border-color:#3b1d00}
 td.sel{background:#1e6bff;color:#fff;font-weight:700;box-shadow:inset 0 0 0 2px #fff}
-@media (min-width:560px){.row{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:560px){.row{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -75,36 +88,42 @@ td.sel{background:#1e6bff;color:#fff;font-weight:700;box-shadow:inset 0 0 0 2px 
 <button id="reset">Clear all</button>
 </div>
 
+<p class="note" id="preset-note">Presets use typical UK strengths. Check the label and adjust the ABV if needed.</p>
 <div id="list"></div>
 
 <section class="sec" id="rankSec" hidden>
-<h2>Best value ranking</h2>
+<h2>Cost per unit ranking</h2>
 <div id="rank"></div>
 </section>
 
 <section class="sec">
-<h2>Weekly total</h2>
-<div><b class="num" id="tot">0.0</b> units across all drinks (UK guideline: 14 a week)</div>
-<div class="meter"><i id="meter"></i></div>
-<div class="note" id="totNote">Add drinks to see how they add up.</div>
+<h2>Planned weekly units</h2>
+<div role="status"><b class="num" id="tot">0.0</b> units <span id="totNote"></span></div>
+<div class="meter" aria-hidden="true"><i id="meter"></i></div>
+<p class="note">Tick “Include in weekly total” on the drinks you plan to have this week.</p>
 </section>
 
-<section class="sec">
-<h2>What if the price or strength changes?</h2>
+<details class="sec">
+<summary>What if the price or strength changes?</summary>
 <label for="whatif">Drink to explore</label>
 <select id="whatif"></select>
-<p class="note">Units per £ at nearby prices (across) and strengths (down). Blue is your drink; green is better value, red is worse, and deeper colour means a bigger difference.</p>
-<div class="scroll" id="grid"></div>
-</section>
+<p class="note">Units per £ at nearby prices (across) and strengths (down). “Current” marks your entered price and ABV. Green means lower cost per unit and red means higher cost per unit.</p>
+<div class="scroll" id="grid" role="region" aria-label="Price and strength comparison" tabindex="0"></div>
+</details>
 
 <p class="note">One UK unit is 10 ml of pure alcohol. Units = volume (ml) × ABV ÷ 1000. Value score is units per £, so higher is better.</p>
 </main>
-<div id="ops" aria-label="Math operators"><button data-op="+">+</button><button data-op="-">−</button><button data-op="*">×</button><button data-op="/">÷</button><button data-op="(">(</button><button data-op=")">)</button><button data-op=".">.</button></div>
+<div id="ops" role="group" aria-label="Math operators"><button data-op="+" aria-label="Add">+</button><button data-op="-" aria-label="Subtract">−</button><button data-op="*" aria-label="Multiply">×</button><button data-op="/" aria-label="Divide">÷</button><button data-op="(" aria-label="Open parenthesis">(</button><button data-op=")" aria-label="Close parenthesis">)</button><button data-op="." aria-label="Decimal point">.</button></div>
 
 <script>
-const PRESETS=[
-["Lager (generic)",4.0],["Premium lager",5.0],["Bitter / ale",4.2],["IPA",5.5],["Stout",4.2],["Cider",4.5],["Strong cider",7.5],
-["Red wine",13],["White wine",12],["Prosecco",11],["Gin",40],["Vodka",37.5],["Whisky",40],["Rum",37.5],["Spiced rum",35],["Tequila",38],["Baileys",17],["Alcopop / RTD",4.0]];
+const PRESETS = [
+ ["Stella Artois", 4.6],
+ ["Bud Light", 3.4],
+ ["White Wine", 12],
+ ["Red Wine", 13],
+ ["Smirnoff", 37.5],
+ ["Blue Moon", 5.4]
+];
 const SIZES=[["Shot 25 ml",25],["Double 50 ml",50],["Small wine 125 ml",125],["Wine 175 ml",175],["Large wine 250 ml",250],["Can 330 ml",330],["Can 440 ml",440],["Bottle 500 ml",500],["Pint 568 ml",568],["Bottle 660 ml",660],["Wine bottle 750 ml",750],["Spirit 70 cl",700],["Litre 1000 ml",1000]];
 let drinks=[],nid=1;
 
@@ -133,37 +152,48 @@ function save(){try{localStorage.setItem('pourvalue',JSON.stringify(drinks))}cat
 function load(){try{const s=JSON.parse(localStorage.getItem('pourvalue'));if(Array.isArray(s)&&s.length){drinks=s;nid=Math.max(...s.map(d=>d.id))+1;return}}catch(e){}
  drinks=[{id:1,name:'Pint of lager',vol:'568',qty:'1',abv:'4.0',price:'4.80'},{id:2,name:'Cider 4-pack',vol:'440',qty:'4',abv:'4.5',price:'6.50'}];nid=3}
 function add(){drinks.push({id:nid++,name:'',vol:'',qty:'1',abv:'',price:''});render()}
-function opt(a,sel){return a.map(([n,v])=>`<option value="${v}">${n}</option>`).join('')}
+function sizeOptions(){return SIZES.map(([name, ml])=>`<option value="${ml}">${name}</option>`).join('')}
+function drinkOptions(selected){
+ return PRESETS.map(([name, abv])=>
+  `<option value="${name}"${selected===name?' selected':''}>${name} (${abv}%)</option>`
+ ).join('');
+}
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function render(){
  const L=document.getElementById('list');
+ if(L.contains(ops)){
+  ops.classList.remove('on');
+  document.body.append(ops);
+  cur=null;
+ }
  L.innerHTML=drinks.map(d=>`<div class="drink" data-id="${d.id}">
- <div class="top"><div><label>Name</label><input data-k="name" value="${esc(d.name)}" placeholder="e.g. Tesco gin"></div>
+ <div class="top"><div><label for="name-${d.id}">Name</label><input data-k="name" id="name-${d.id}" value="${esc(d.name)}" placeholder="e.g. Tesco gin"></div>
  <button class="x" data-del="${d.id}" aria-label="Remove drink">✕</button></div>
  <div class="row">
- <div><label>Type (fills ABV)</label><select data-pre><option value="">Pick…</option>${opt(PRESETS)}</select></div>
- <div><label>Size (fills ml)</label><select data-size><option value="">Pick…</option>${opt(SIZES)}</select></div>
- <div><label>Volume each (ml)</label><input data-k="vol" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.vol)}" placeholder="568"></div>
- <div><label>Quantity</label><input data-k="qty" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.qty)}" placeholder="1"></div>
- <div><label>ABV %</label><input data-k="abv" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.abv)}" placeholder="4.5"></div>
- <div><label>Total price (£)</label><input data-k="price" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.price)}" placeholder="4.80"></div>
- </div><div class="res"></div><div class="err"></div><div class="tagbox"></div></div>`).join('');
+ <div><label for="preset-${d.id}">Drink preset</label><select id="preset-${d.id}" data-pre aria-describedby="preset-note"><option value="">Choose a drink…</option>${drinkOptions(d.preset)}</select></div>
+ <div><label for="size-${d.id}">Size (fills ml)</label><select id="size-${d.id}" data-size><option value="">Choose a size…</option>${sizeOptions()}</select></div>
+ <div><label for="vol-${d.id}">Volume each (ml)</label><input data-k="vol" id="vol-${d.id}" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.vol)}" placeholder="568"></div>
+ <div><label for="qty-${d.id}">Quantity</label><input data-k="qty" id="qty-${d.id}" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.qty)}" placeholder="1"></div>
+ <div><label for="abv-${d.id}">ABV %</label><input data-k="abv" id="abv-${d.id}" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.abv)}" placeholder="4.5"></div>
+ <div><label for="price-${d.id}">Total price (£)</label><input data-k="price" id="price-${d.id}" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.price)}" placeholder="4.80"></div>
+ </div><div class="res"></div><div class="err"></div><div class="tagbox"></div>
+ <label class="weekly-choice"><input type="checkbox" data-weekly${d.weekly===true?' checked':''}> Include in weekly total</label></div>`).join('');
  update();
 }
 function update(){
  const cards=[...document.querySelectorAll('.drink')];
  const ms=drinks.map(metrics);
- let best=-1,bv=0;
- ms.forEach((m,i)=>{if(m&&m.ok&&m.upp>bv){bv=m.upp;best=i}});
+ const best = Math.max(...ms.filter(m=>m&&m.ok).map(m=>m.upp));
  const multi=ms.filter(m=>m&&m.ok).length>1;
  cards.forEach((c,i)=>{
-  const m=ms[i],d=drinks[i];
-  c.classList.toggle('best',multi&&i==best);
+  const m=ms[i];
+  const isLowest = multi && m?.ok && m.upp === best;
+  c.classList.toggle('best', Boolean(isLowest));
   c.querySelectorAll('input[data-k]').forEach(inp=>{const k=inp.dataset.k;if(k=='name')return;inp.classList.toggle('bad',inp.value.trim()!==''&&isNaN(calc(inp.value)))});
   c.querySelector('.res').innerHTML=m?`<div><b class="num">${f(m.units,1)}</b><span>units</span></div><div><b class="num">${m.ok?'£'+f(m.perUnit):'-'}</b><span>per unit</span></div><div><b class="num">${m.ok?f(m.upp):'-'}</b><span>units per £</span></div>`:'<div style="grid-column:1/-1"><span>Enter volume and ABV to see units</span></div>';
   c.querySelector('.err').textContent=m&&!m.ok?'Add a price to see value':'';
-  c.querySelector('.tagbox').innerHTML=multi&&i==best?'<span class="tag">Best value</span>':'';
+  c.querySelector('.tagbox').innerHTML=isLowest?'<span class="tag">Lowest cost per unit</span>':'';
  });
  // ranking
  const rk=drinks.map((d,i)=>({d,m:ms[i]})).filter(x=>x.m&&x.m.ok).sort((a,b)=>b.m.upp-a.m.upp);
@@ -172,10 +202,11 @@ function update(){
   const diff=i?` (${f((1-x.m.upp/rk[0].m.upp)*100,0)}% less alcohol per £)`:' (cheapest per unit)';
   return `<div class="rank"><span>${i+1}. ${esc(x.d.name||'Unnamed')}</span><span class="num"><b>£${f(x.m.perUnit)}</b>/unit${diff}</span></div>`}).join('');
  // total
- const tot=ms.reduce((s,m)=>s+(m?m.units:0),0);
+ const tot=ms.reduce((sum,m,i)=>sum+(m&&drinks[i].weekly===true?m.units:0),0);
  document.getElementById('tot').textContent=f(tot,1);
  const mt=document.getElementById('meter');mt.style.width=Math.min(100,tot/14*100)+'%';mt.classList.toggle('over',tot>14);
- document.getElementById('totNote').textContent=tot==0?'Add drinks to see how they add up.':tot>14?'Over the 14 unit weekly guideline. Spread any drinking over several days with alcohol-free days.':`${f(14-tot,1)} units left under the weekly guideline.`;
+ const comparison = tot > 14 ? 'above' : tot === 14 ? 'at' : 'below';
+ document.getElementById('totNote').textContent = `· ${comparison} the UK weekly guideline of 14 units`;
  // what-if
  const ws=document.getElementById('whatif'),cur=ws.value;
  ws.innerHTML=drinks.map(d=>`<option value="${d.id}">${esc(d.name||'Drink '+d.id)}</option>`).join('');
@@ -190,9 +221,8 @@ function grid(){
  const ps=[-3,-2,-1,0,1,2,3].map(k=>m.price+k*step).filter(p=>p>0);
  const as=[2,1,0,-1,-2].map(k=>m.abv+k*(m.abv>20?2:0.5)).filter(a=>a>0);
  const val=(a,p)=>m.vol*m.qty*a/1000/p;
- let mx=0;as.forEach(a=>ps.forEach(p=>mx=Math.max(mx,val(a,p))));
- G.innerHTML='<table><tr><th>ABV \\ £</th>'+ps.map(p=>`<th>£${f(p)}</th>`).join('')+'</tr>'+
- as.map(a=>`<tr><th>${f(a,1)}%</th>`+ps.map(p=>{const v=val(a,p);const hi=Math.abs(a-m.abv)<1e-9&&Math.abs(p-m.price)<1e-9;if(hi)return `<td class="num sel">${f(v)}</td>`;const r=v/m.upp,al=Math.min(.75,Math.abs(r-1)*4+.12),c=r>=1?'20,150,80':'215,45,40';return `<td class="num" style="background:rgba(${c},${al.toFixed(2)})">${f(v)}</td>`}).join('')+'</tr>').join('')+'</table>';
+ G.innerHTML='<table><caption>Units per £</caption><tr><th scope="col">ABV \\ £</th>'+ps.map(p=>`<th scope="col">£${f(p)}</th>`).join('')+'</tr>'+
+ as.map(a=>`<tr><th scope="row">${f(a,1)}%</th>`+ps.map(p=>{const v=val(a,p);const hi=a===m.abv&&p===m.price;if(hi)return `<td class="num sel">${f(v)}<span class="current-cell">Current</span></td>`;const r=v/m.upp;if(Math.abs(r-1)<1e-9)return `<td class="num">${f(v)}</td>`;const al=Math.min(.75,Math.abs(r-1)*4+.12),c=r>=1?'20,150,80':'215,45,40';return `<td class="num" style="background:rgba(${c},${al.toFixed(2)})">${f(v)}</td>`}).join('')+'</tr>').join('')+'</table>';
 }
 document.getElementById('add').onclick=add;
 document.getElementById('reset').onclick=()=>{drinks=[];add()};
@@ -204,8 +234,30 @@ L.addEventListener('input',e=>{
 L.addEventListener('change',e=>{
  const c=e.target.closest('.drink');if(!c)return;
  const d=drinks.find(x=>x.id==c.dataset.id);
- if(e.target.matches('[data-pre]')&&e.target.value){d.abv=String(e.target.value);const t=e.target.selectedOptions[0].text;if(!d.name)d.name=t;render()}
- if(e.target.matches('[data-size]')&&e.target.value){d.vol=String(e.target.value);render()}
+ if(e.target.matches('[data-weekly]')){
+  d.weekly = e.target.checked;
+  update();
+ }
+ if(e.target.matches('[data-pre]')){
+  const preset = PRESETS.find(([name])=>name===e.target.value);
+  if(preset){
+   const [name, abv] = preset;
+   if(!d.name.trim() || d.name===d.preset){
+    d.name = name;
+    c.querySelector('[data-k="name"]').value = name;
+   }
+   d.abv = String(abv);
+   c.querySelector('[data-k="abv"]').value = d.abv;
+  }
+  d.preset = e.target.value;
+  update();
+ }
+ if(e.target.matches('[data-size]')&&e.target.value){
+  d.vol = e.target.value;
+  c.querySelector('[data-k="vol"]').value = d.vol;
+  e.target.value = '';
+  update();
+ }
 });
 L.addEventListener('click',e=>{
  const b=e.target.closest('[data-del]');if(!b)return;
@@ -215,13 +267,38 @@ const ops=document.getElementById('ops');let cur=null;
 const isMath=el=>el&&el.matches&&el.matches('input[data-k]:not([data-k="name"])');
 function posOps(){const v=window.visualViewport;ops.style.bottom=v?Math.max(0,window.innerHeight-v.height-v.offsetTop)+'px':'0px'}
 if(window.visualViewport){visualViewport.addEventListener('resize',posOps);visualViewport.addEventListener('scroll',posOps)}
-document.addEventListener('focusin',e=>{if(isMath(e.target)){cur=e.target;ops.classList.add('on');posOps()}});
-document.addEventListener('focusout',e=>{if(isMath(e.target))setTimeout(()=>{if(!isMath(document.activeElement))ops.classList.remove('on')},100)});
-ops.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-op]');if(!b)return;e.preventDefault();
- if(!cur)return;const a=cur.selectionStart??cur.value.length,z=cur.selectionEnd??a;
- cur.value=cur.value.slice(0,a)+b.dataset.op+cur.value.slice(z);
- const n=a+1;try{cur.setSelectionRange(n,n)}catch(_){}
- cur.dispatchEvent(new Event('input',{bubbles:true}))});
+document.addEventListener('focusin',e=>{
+ if(isMath(e.target)){
+  cur=e.target;
+  cur.after(ops);
+  ops.classList.add('on');
+  posOps();
+ }else if(!ops.contains(e.target)){
+  cur=null;
+  ops.classList.remove('on');
+ }
+});
+document.addEventListener('focusout',e=>{
+ if(!isMath(e.target)&&!ops.contains(e.target))return;
+ if(isMath(e.relatedTarget)||ops.contains(e.relatedTarget))return;
+ cur=null;
+ ops.classList.remove('on');
+});
+ops.addEventListener('pointerdown',e=>{
+ if(e.target.closest('[data-op]'))e.preventDefault();
+});
+ops.addEventListener('click',e=>{
+ const button=e.target.closest('[data-op]');
+ if(!button||!cur?.isConnected)return;
+ const a=cur.selectionStart??cur.value.length;
+ const z=cur.selectionEnd??a;
+ cur.setRangeText(button.dataset.op,a,z,'end');
+ cur.dispatchEvent(new Event('input',{bubbles:true}));
+});
+ops.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&cur?.isConnected)cur.focus();
+});
+
 (function(){
  const cv=document.getElementById('fizz'),cx=cv.getContext('2d');
  const still=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
