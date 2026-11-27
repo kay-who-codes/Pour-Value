@@ -27,6 +27,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 label{display:block;font-size:.8rem;color:var(--mute);margin-bottom:3px}
 input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+select,select option{color-scheme:dark;background-color:#271a12;color:#fff4e4}
+select{border-color:#9c826c}
 input.bad{border-color:var(--warn)}
 .top{display:flex;gap:8px;align-items:end}
 .top>div:first-child{flex:1;min-width:0}
@@ -48,10 +50,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem;text-align:center}
 th,td{padding:6px 8px;border:1px solid var(--line);white-space:nowrap}
 th{background:var(--bg);font-weight:600}
 .note{color:var(--mute);font-size:.82rem}
-.weekly-choice{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-height:44px;font-size:.9rem;color:var(--ink)}
-.weekly-choice input{width:1.1rem;height:1.1rem;flex:none;accent-color:var(--acc)}
-summary{cursor:pointer;font-weight:700;min-height:44px;display:list-item;align-content:center}
-summary:focus-visible,.scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .scroll{max-width:100%}
 .current-cell{display:block;font-size:.7rem}
 .rank span{min-width:0;overflow-wrap:anywhere}
@@ -97,19 +96,18 @@ td.sel{background:#1e6bff;color:#fff;font-weight:700;box-shadow:inset 0 0 0 2px 
 </section>
 
 <section class="sec">
-<h2>Planned weekly units</h2>
+<h2>Weekly total</h2>
 <div role="status"><b class="num" id="tot">0.0</b> units <span id="totNote"></span></div>
 <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-<p class="note">Tick “Include in weekly total” on the drinks you plan to have this week.</p>
 </section>
 
-<details class="sec">
-<summary>What if the price or strength changes?</summary>
+<section class="sec">
+<h2>What if the price or strength changes?</h2>
 <label for="whatif">Drink to explore</label>
 <select id="whatif"></select>
 <p class="note">Units per £ at nearby prices (across) and strengths (down). “Current” marks your entered price and ABV. Green means lower cost per unit and red means higher cost per unit.</p>
 <div class="scroll" id="grid" role="region" aria-label="Price and strength comparison" tabindex="0"></div>
-</details>
+</section>
 
 <p class="note">One UK unit is 10 ml of pure alcohol. Units = volume (ml) × ABV ÷ 1000. Value score is units per £, so higher is better.</p>
 </main>
@@ -178,7 +176,7 @@ function render(){
  <div><label for="abv-${d.id}">ABV %</label><input data-k="abv" id="abv-${d.id}" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.abv)}" placeholder="4.5"></div>
  <div><label for="price-${d.id}">Total price (£)</label><input data-k="price" id="price-${d.id}" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.price)}" placeholder="4.80"></div>
  </div><div class="res"></div><div class="err"></div><div class="tagbox"></div>
- <label class="weekly-choice"><input type="checkbox" data-weekly${d.weekly===true?' checked':''}> Include in weekly total</label></div>`).join('');
+ </div>`).join('');
  update();
 }
 function update(){
@@ -202,7 +200,7 @@ function update(){
   const diff=i?` (${f((1-x.m.upp/rk[0].m.upp)*100,0)}% less alcohol per £)`:' (cheapest per unit)';
   return `<div class="rank"><span>${i+1}. ${esc(x.d.name||'Unnamed')}</span><span class="num"><b>£${f(x.m.perUnit)}</b>/unit${diff}</span></div>`}).join('');
  // total
- const tot=ms.reduce((sum,m,i)=>sum+(m&&drinks[i].weekly===true?m.units:0),0);
+ const tot=ms.reduce((sum,m)=>sum+(m?.units??0),0);
  document.getElementById('tot').textContent=f(tot,1);
  const mt=document.getElementById('meter');mt.style.width=Math.min(100,tot/14*100)+'%';mt.classList.toggle('over',tot>14);
  const comparison = tot > 14 ? 'above' : tot === 14 ? 'at' : 'below';
@@ -234,10 +232,6 @@ L.addEventListener('input',e=>{
 L.addEventListener('change',e=>{
  const c=e.target.closest('.drink');if(!c)return;
  const d=drinks.find(x=>x.id==c.dataset.id);
- if(e.target.matches('[data-weekly]')){
-  d.weekly = e.target.checked;
-  update();
- }
  if(e.target.matches('[data-pre]')){
   const preset = PRESETS.find(([name])=>name===e.target.value);
   if(preset){
